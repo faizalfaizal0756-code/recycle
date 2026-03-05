@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>EcoSort Vision – Smart Recycling Lab</title>
+    <meta
+      name="description"
+      content="A professional AI-powered recycling assistant that analyzes images, explains how to recycle items, and shows nearby recycling centers."
+    />
+
+    <!-- INLINE STYLES -->
+    <style>
+      :root {
+        --bg: #020617;
+        --bg-soft: #020c11;
+        --bg-elevated: rgba(15, 23, 42, 0.98);
+        --accent: #4ade80;
+        --accent-strong: #22c55e;
+        --accent-soft: rgba(34, 197, 94, 0.16);
+        --accent-soft-2: rgba(56, 189, 248, 0.12);
+        --accent-blue: #38bdf8;
+        --accent-amber: #fbbf24;
+        --accent-red: #fb7185;
+        --accent-purple: #a855f7;
+        --text: #e5f4f4;
+        --muted: #7ea1a7;
+        --border-subtle: rgba(148, 163, 184, 0.2);
+        --border-strong: rgba(148, 163, 184, 0.45);
+        --shadow-soft: 0 24px 80px rgba(15, 23, 42, 0.95);
+        --radius-lg: 18px;
+        --radius-xl: 22px;
+        --glass: rgba(15, 23, 42, 0.78);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background:
+          radial-gradient(circle at 0% -20%, #22c55e22, transparent 60%),
+          radial-gradient(circle at 100% 0%, #38bdf822, transparent 55%),
+          radial-gradient(circle at 50% 120%, #0f172a, #020617 55%, #000 90%);
+        color: var(--text);
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .bg-orbit {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: -1;
+        overflow: hidden;
+      }
+
+      .bg-orbit::before,
+      .bg-orbit::after {
+        content: "";
+        position: absolute;
+        border-radius: 999px;
+        filter: blur(40px);
+        opacity: 0.6;
+        mix-blend-mode: screen;
+        animation: float 18s ease-in-out infinite alternate;
+      }
+
+      .bg-orbit::before {
+        width: 420px;
+        height: 420px;
+        top: -120px;
+        left: -80px;
+        background: radial-gradient(circle, #22c55e55, transparent 70%);
+      }
+
+      .bg-orbit::after {
+        width: 520px;
+        height: 520px;
+        bottom: -200px;
+        right: -60px;
+        background: radial-gradient(circle, #38bdf855, transparent 70%);
+        animation-duration: 22s;
+      }
+
+      @keyframes float {
+        0% {
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+        50% {
+          transform: translate3d(10px, -16px, 0) scale(1.04);
+        }
+        100% {
+          transform: translate3d(-14px, 10px, 0) scale(1.02);
+        }
+      }
+
+      .app {
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 18px 16px 32px;
+      }
+
+      .hero {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 2.3fr) minmax(0, 1.4fr);
+        gap: 20px;
+        padding: 20px 22px;
+        border-radius: 26px;
+        margin-bottom: 20px;
+        background: linear-gradient(
+              120deg,
+              rgba(15, 23, 42, 0.98),
+              rgba(15, 23, 42, 0.86)
+            ),
+          radial-gradient(circle at top left, #22c55e22, transparent 55%);
+        border: 1px solid rgba(45, 212, 191, 0.28);
+        box-shadow: var(--shadow-soft);
+        backdrop-filter: blur(18px);
+      }
+
+      .hero-main {
+        position: relative;
+        z-index: 1;
+      }
+
+      .hero-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.55);
+        background: radial-gradient(circle at left, #22c55e22, transparent 55%);
+        color: var(--muted);
+        font-size: 0.75rem;
+        margin-bottom: 8px;
+      }
+
+      .hero-kicker-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: linear-gradient(120deg, var(--accent-strong), #38bdf8);
+        box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.25);
+      }
+
+      .hero h1 {
+        margin: 0 0 6px;
+        font-size: clamp(2.1rem, 3vw, 2.6rem);
+        letter-spacing: 0.02em;
+      }
+
+      .hero-highlight {
+        background: linear-gradient(120deg, #4ade80, #38bdf8);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+        max-width: 34rem;
+      }
+
+      .hero-metrics {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 10px;
+        font-size: 0.8rem;
+      }
+
+      .hero-chip {
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        background: radial-gradient(circle at top, #22c55e22, transparent 65%);
+        color: var(--muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .hero-chip strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .hero-side {
+        position: relative;
+        border-radius: 20px;
+        padding: 10px 12px 12px;
+        background: radial-gradient(
+            circle at top,
+            rgba(148, 163, 184, 0.18),
+            transparent 55%
+          ),
+          linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.88));
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        overflow: hidden;
+      }
+
+      .hero-side-title {
+        font-size: 0.86rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .hero-side-title span {
+        border-radius: 999px;
+        padding: 2px 8px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+      }
+
+      .hero-bar {
+        position: relative;
+        width: 100%;
+        height: 7px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        overflow: hidden;
+      }
+
+      .hero-bar-fill {
+        position: absolute;
+        inset: 0;
+        width: 78%;
+        background: linear-gradient(90deg, #22c55e, #38bdf8, #a855f7);
+        background-size: 220% 100%;
+        animation: shimmer 11s ease-in-out infinite alternate;
+      }
+
+      @keyframes shimmer {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 60% 50%;
+        }
+        100% {
+          background-position: 100% 50%;
+        }
+      }
+
+      .content {
+        display: grid;
+        grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.6fr);
+        gap: 18px;
+      }
+
+      .card {
+        background: linear-gradient(145deg, rgba(15, 23, 42, 0.97), #020817);
+        border-radius: var(--radius-xl);
+        padding: 18px 18px 20px;
+        border: 1px solid var(--border-subtle);
+        box-shadow: var(--shadow-soft);
+        backdrop-filter: blur(16px);
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: baseline;
+        margin-bottom: 4px;
+      }
+
+      .card h2 {
+        margin: 0;
+        font-size: 1.12rem;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        color: var(--muted);
+      }
+
+      .badge-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: radial-gradient(circle, var(--accent-strong), #38bdf8);
+      }
+
+      .muted {
+        color: var(--muted);
+        font-size: 0.86rem;
+        margin-top: 2px;
+      }
+
+      .small {
+        font-size: 0.8rem;
+      }
+
+      /* Upload + sample gallery */
+      .upload-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr);
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .upload-area {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin: 0 0 8px;
+      }
+
+      #image-input,
+      #image-url-input {
+        flex: 1 1 150px;
+      }
+
+      #image-url-input {
+        padding: 8px 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        background: rgba(15, 23, 42, 0.96);
+        color: var(--text);
+        font-size: 0.83rem;
+      }
+
+      #image-url-input::placeholder {
+        color: #64748b;
+      }
+
+      .sample-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        gap: 10px;
+      }
+
+      .sample-strip-title {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .sample-thumbs {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .sample-thumb {
+        position: relative;
+        width: 62px;
+        height: 54px;
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: pointer;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        background: #020617;
+        flex-shrink: 0;
+        transition: transform 0.12s ease-out, box-shadow 0.12s ease-out,
+          border-color 0.15s ease-out, opacity 0.15s ease-out;
+      }
+
+      .sample-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .sample-thumb-label {
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        bottom: 3px;
+        border-radius: 999px;
+        padding: 1px 5px;
+        font-size: 0.63rem;
+        text-align: center;
+        background: linear-gradient(
+          120deg,
+          rgba(15, 23, 42, 0.96),
+          rgba(15, 23, 42, 0.9)
+        );
+        color: #cbd5f5;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+      }
+
+      .sample-thumb-active {
+        border-color: rgba(74, 222, 128, 0.9);
+        box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.45);
+        transform: translateY(-1px) scale(1.02);
+      }
+
+      .preview-shell {
+        border-radius: 16px;
+        padding: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        background: radial-gradient(
+            circle at top,
+            rgba(148, 163, 184, 0.2),
+            transparent 55%
+          ),
+          linear-gradient(140deg, rgba(15, 23, 42, 0.98), #020617);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .preview-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      .preview-aspect {
+        position: relative;
+        border-radius: 12px;
+        overflow: hidden;
+        background: radial-gradient(circle at top, #020617, #020617);
+        aspect-ratio: 4 / 3;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+      }
+
+      .preview-aspect::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at top, #0b1220, transparent 60%);
+        opacity: 0.9;
+      }
+
+      .preview-aspect img {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .preview-placeholder {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-size: 0.8rem;
+        z-index: 0;
+      }
+
+      .loader-bar {
+        position: relative;
+        width: 100%;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        overflow: hidden;
+        margin-top: 4px;
+      }
+
+      .loader-bar-inner {
+        position: absolute;
+        inset: 0;
+        width: 28%;
+        background: linear-gradient(90deg, #22c55e, #38bdf8, #a855f7);
+        background-size: 210% 100%;
+        animation: loadingBar 1.2s ease-in-out infinite;
+      }
+
+      @keyframes loadingBar {
+        0% {
+          transform: translateX(-10%);
+          background-position: 0% 50%;
+        }
+        50% {
+          transform: translateX(110%);
+          background-position: 60% 50%;
+        }
+        100% {
+          transform: translateX(210%);
+          background-position: 100% 50%;
+        }
+      }
+
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .primary,
+      .secondary,
+      .ghost,
+      .chip-button {
+        border-radius: 999px;
+        border: none;
+        padding: 7px 15px;
+        font-size: 0.86rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        transition: transform 0.12s ease-out, box-shadow 0.12s ease-out,
+          background 0.18s ease-out, border-color 0.18s ease-out,
+          color 0.18s ease-out, opacity 0.12s ease-out;
+      }
+
+      .primary {
+        background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+        color: #022c22;
+        font-weight: 600;
+        box-shadow: 0 12px 25px rgba(34, 197, 94, 0.45);
+      }
+
+      .primary:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+      }
+
+      .secondary {
+        background: rgba(15, 23, 42, 0.96);
+        color: var(--text);
+        border: 1px solid rgba(148, 163, 184, 0.7);
+      }
+
+      .ghost {
+        background: transparent;
+        border: 1px dashed rgba(148, 163, 184, 0.7);
+        color: var(--muted);
+      }
+
+      .chip-button {
+        padding: 4px 10px;
+        font-size: 0.75rem;
+        background: rgba(15, 23, 42, 0.96);
+        border: 1px solid rgba(148, 163, 184, 0.55);
+        color: var(--muted);
+      }
+
+      .primary:hover:not(:disabled),
+      .secondary:hover:not(:disabled),
+      .ghost:hover:not(:disabled),
+      .chip-button:hover {
+        transform: translateY(-1px);
+      }
+
+      .primary:hover:not(:disabled) {
+        box-shadow: 0 18px 40px rgba(34, 197, 94, 0.6);
+      }
+
+      .secondary:hover:not(:disabled) {
+        box-shadow: 0 16px 32px rgba(15, 23, 42, 0.8);
+        border-color: rgba(148, 163, 184, 0.95);
+      }
+
+      .ghost:hover:not(:disabled) {
+        border-style: solid;
+        border-color: var(--accent);
+        color: var(--accent);
+        background: rgba(15, 23, 42, 0.9);
+      }
+
+      .chip-button:hover {
+        border-color: var(--accent-strong);
+        color: var(--accent);
+      }
+
+      /* AI analysis panel */
+      .analysis-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr);
+        gap: 8px;
+        margin-top: 4px;
+      }
+
+      .result-shell {
+        padding: 10px 12px;
+        border-radius: 16px;
+        background: radial-gradient(
+            circle at left,
+            var(--accent-soft),
+            #020617f0
+          ),
+          linear-gradient(145deg, rgba(15, 23, 42, 0.98), #020617);
+        border: 1px solid rgba(45, 212, 191, 0.45);
+      }
+
+      .result-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .result-title h3 {
+        margin: 0 0 2px;
+        font-size: 1rem;
+      }
+
+      .pill {
+        border-radius: 999px;
+        padding: 2px 7px;
+        font-size: 0.7rem;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        color: var(--muted);
+        background: rgba(15, 23, 42, 0.9);
+      }
+
+      .confidence-text {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      .chips-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+
+      .chip {
+        border-radius: 999px;
+        padding: 3px 7px;
+        font-size: 0.7rem;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        background: rgba(15, 23, 42, 0.96);
+        color: var(--muted);
+      }
+
+      .chip-strong {
+        border-color: rgba(34, 197, 94, 0.9);
+        color: var(--accent);
+        background: rgba(22, 163, 74, 0.18);
+      }
+
+      .chip-warning {
+        border-color: rgba(250, 204, 21, 0.9);
+        color: var(--accent-amber);
+        background: rgba(180, 83, 9, 0.16);
+      }
+
+      .chip-danger {
+        border-color: rgba(248, 113, 113, 0.9);
+        color: var(--accent-red);
+        background: rgba(127, 29, 29, 0.22);
+      }
+
+      .risk-row {
+        margin-top: 8px;
+      }
+
+      .risk-label-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+
+      .risk-bar {
+        position: relative;
+        width: 100%;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.96);
+        overflow: hidden;
+      }
+
+      .risk-bar-fill {
+        position: absolute;
+        inset: 0;
+        width: 0%;
+        border-radius: inherit;
+        background: linear-gradient(
+          90deg,
+          #22c55e,
+          #eab308,
+          #fb923c,
+          #ef4444
+        );
+        transition: width 0.22s ease-out;
+      }
+
+      .analysis-notes {
+        margin-top: 8px;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .analysis-notes strong {
+        color: #e5f4f4;
+      }
+
+      .analysis-list {
+        margin: 4px 0 0;
+        padding-left: 16px;
+      }
+
+      .analysis-list li + li {
+        margin-top: 2px;
+      }
+
+      .panel-sub {
+        padding: 9px 10px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: radial-gradient(
+            circle at top,
+            var(--accent-soft-2),
+            rgba(15, 23, 42, 0.98)
+          );
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .panel-sub-title {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #94a3b8;
+        margin-bottom: 3px;
+      }
+
+      .panel-sub ul {
+        margin: 3px 0 0;
+        padding-left: 16px;
+      }
+
+      /* Map & centers */
+      .map-and-list {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .map {
+        height: 260px;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+      }
+
+      .centers-list {
+        max-height: 260px;
+        overflow: auto;
+        padding: 8px 10px;
+        border-radius: 16px;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        background: rgba(15, 23, 42, 0.96);
+        font-size: 0.86rem;
+      }
+
+      .center-item {
+        padding: 6px 6px 7px;
+        border-bottom: 1px solid rgba(51, 65, 85, 0.9);
+      }
+
+      .center-item:last-child {
+        border-bottom: none;
+      }
+
+      .center-item-title {
+        font-weight: 600;
+      }
+
+      .center-item-meta {
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      /* Tips */
+      .tips ul {
+        padding-left: 18px;
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      .tips li + li {
+        margin-top: 5px;
+      }
+
+      .footer {
+        margin-top: 18px;
+        text-align: center;
+        color: #64748b;
+        font-size: 0.78rem;
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%) translateY(120%);
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        background: rgba(15, 23, 42, 0.96);
+        border: 1px solid rgba(248, 113, 113, 0.8);
+        color: #fecaca;
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.9);
+        opacity: 0;
+        transition: transform 0.18s ease-out, opacity 0.18s ease-out;
+        pointer-events: none;
+        z-index: 40;
+      }
+
+      .toast-visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0%);
+      }
+
+      @media (max-width: 960px) {
+        .hero {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .hero-side {
+          order: -1;
+        }
+
+        .content {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .upload-layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .map-and-list {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .map {
+          height: 220px;
+        }
+
+        .centers-list {
+          max-height: 200px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .app {
+          padding-inline: 12px;
+        }
+
+        .hero {
+          padding: 16px 14px;
+          border-radius: 20px;
+        }
+
+        .card {
+          padding: 14px 12px 16px;
+        }
+
+        .preview-shell {
+          padding-inline: 6px;
+        }
+      }
+    </style>
+
+    <!-- LEAFLET CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+
+    <!-- LIBRARIES -->
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+      defer
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.21.0/dist/tf.min.js"
+      defer
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0"
+      defer
+    ></script>
+  </head>
+  <body>
+    <div class="bg-orbit"></div>
+
+    <div class="app">
+      <section class="hero">
+        <div class="hero-main">
+          <div class="hero-kicker">
+            <span class="hero-kicker-dot"></span>
+            Real‑time, on‑device AI · No image leaves your browser
+          </div>
+          <h1>
+            EcoSort Vision –
+            <span class="hero-highlight">Smart Recycling Lab</span>
+          </h1>
+          <p>
+            Upload or pick a sample image, let the model recognize the item,
+            then dive into a professional, step‑by‑step recycling analysis with
+            contamination risk, best bin suggestions, and nearby collection
+            points.
+          </p>
+          <div class="hero-metrics">
+            <div class="hero-chip">
+              <strong>Visual AI</strong> · MobileNet v2
+            </div>
+            <div class="hero-chip">
+              <strong>Data</strong> · OpenStreetMap + Overpass
+            </div>
+            <div class="hero-chip">
+              <strong>Privacy</strong> · All in your browser
+            </div>
+          </div>
+        </div>
+        <aside class="hero-side">
+          <div class="hero-side-title">
+            <span>Realtime sustainability insights</span>
+            <span>Live quality indicator</span>
+          </div>
+          <div class="hero-bar">
+            <div class="hero-bar-fill"></div>
+          </div>
+          <p class="muted small" style="margin-top: 8px">
+            Each prediction is translated into a clear recycling strategy:
+            material category, suggested bin, contamination sensitivity, and
+            practical actions you can take immediately.
+          </p>
+        </aside>
+      </section>
+
+      <main class="content">
+        <!-- LEFT: IMAGE + AI -->
+        <section class="card">
+          <div class="card-header">
+            <h2>1. Analyze an item with AI</h2>
+            <div class="badge">
+              <span class="badge-dot"></span>
+              On‑device vision · No server uploads
+            </div>
+          </div>
+          <p class="muted small">
+            Choose a clear photo of a single item (bottle, can, box, etc.),
+            pick one of the curated samples, or paste a direct image link. The
+            model predicts what it sees, and EcoSort turns that into detailed,
+            practical recycling guidance.
+          </p>
+
+          <div class="upload-layout">
+            <!-- Inputs + preview -->
+            <div>
+              <div class="upload-area">
+                <input
+                  type="file"
+                  id="image-input"
+                  accept="image/*"
+                  aria-label="Upload a photo of the item you want to recycle"
+                />
+                <input
+                  type="url"
+                  id="image-url-input"
+                  placeholder="Or paste image URL (https://...)"
+                  aria-label="Paste a direct image link"
+                />
+              </div>
+
+              <div class="sample-strip">
+                <div class="sample-strip-title">
+                  Curated samples:
+                  <span style="opacity: 0.8">plastic · metal · paper · glass</span>
+                </div>
+                <button
+                  type="button"
+                  id="clear-selection"
+                  class="chip-button"
+                  title="Clear current selection"
+                >
+                  Reset
+                </button>
+              </div>
+
+              <div class="sample-thumbs" id="sample-thumbs" aria-label="Sample items gallery">
+                <!-- Filled by JS -->
+              </div>
+
+              <div class="preview-shell" style="margin-top: 8px">
+                <div class="preview-top">
+                  <span>Current view</span>
+                  <span id="preview-meta" class="small" style="color: var(--muted)">
+                    No item selected yet
+                  </span>
+                </div>
+                <div class="preview-aspect" id="preview-container">
+                  <div class="preview-placeholder" id="preview-placeholder">
+                    Drop an image, paste a link, or choose a sample.
+                  </div>
+                  <img
+                    id="preview-image"
+                    alt="Preview of the item to recycle"
+                    loading="lazy"
+                  />
+                </div>
+                <div
+                  class="loader-bar"
+                  id="loader-bar"
+                  style="display: none"
+                  aria-hidden="true"
+                >
+                  <div class="loader-bar-inner"></div>
+                </div>
+                <div class="btn-row">
+                  <button
+                    id="classify-button"
+                    class="primary"
+                    type="button"
+                    disabled
+                  >
+                    Loading AI model…
+                  </button>
+                  <button
+                    type="button"
+                    id="auto-suggest"
+                    class="secondary"
+                    title="Get a recommended item type based on filename only"
+                  >
+                    Quick filename guess
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI analysis -->
+            <div class="analysis-grid">
+              <div class="result-shell" id="result-shell" style="opacity: 0.7">
+                <div class="result-title">
+                  <h3 id="classification-label">No prediction yet</h3>
+                  <span class="pill" id="model-pill">Model: MobileNet · loading…</span>
+                </div>
+                <p
+                  id="classification-confidence"
+                  class="confidence-text"
+                >
+                  When you analyze an image, we’ll display confidence and a
+                  friendly explanation here.
+                </p>
+                <p id="classification-advice" class="analysis-notes">
+                  EcoSort turns the raw AI label into practical guidance: which
+                  bin to use, how clean the item needs to be, and what to watch
+                  out for.
+                </p>
+
+                <div class="chips-row" id="chips-row">
+                  <span class="chip">Material: —</span>
+                  <span class="chip">Suggested bin: —</span>
+                  <span class="chip">Region note: Colors differ by city</span>
+                </div>
+
+                <div class="risk-row">
+                  <div class="risk-label-row">
+                    <span>Contamination sensitivity</span>
+                    <span id="risk-label-detail">Not yet evaluated</span>
+                  </div>
+                  <div class="risk-bar">
+                    <div
+                      class="risk-bar-fill"
+                      id="risk-bar-fill"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                </div>
+
+                <div class="analysis-notes" id="analysis-extra">
+                  <strong>What this means:</strong>
+                  <ul class="analysis-list">
+                    <li>
+                      Choose or upload an item first – we’ll break it down into
+                      material, cleanliness level, and safe disposal options.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="panel-sub">
+                <div class="panel-sub-title">How EcoSort thinks</div>
+                <p style="margin: 0 0 4px">
+                  1) MobileNet recognizes the object visually, 2) we map that to
+                  a recycling category (plastic, metal, paper, glass, e‑waste,
+                  etc.), 3) we apply domain rules to generate human‑level
+                  guidance.
+                </p>
+                <ul>
+                  <li>
+                    Transparent bottle → <strong>plastic or glass</strong>,
+                    rinse and remove caps where required.
+                  </li>
+                  <li>
+                    Printed cardboard box → <strong>paper/cardboard</strong>,
+                    keep it dry and avoid greasy sections.
+                  </li>
+                  <li>
+                    Electronics or batteries →
+                    <strong>special collection only</strong>, never household
+                    bins.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT: MAP -->
+        <section class="card">
+          <div class="card-header">
+            <h2>2. Find nearby recycling centers</h2>
+            <div class="badge">
+              <span class="badge-dot"></span>
+              OpenStreetMap + Overpass API
+            </div>
+          </div>
+          <p class="muted small">
+            Search by city or use your current location to discover community
+            recycling points near you. Results come from open mapping data and
+            may vary in completeness by region.
+          </p>
+
+          <form id="location-form" class="upload-area" style="margin-top: 10px">
+            <input
+              id="city-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Enter city, region, or postcode (e.g. Berlin, DE)"
+            />
+            <button type="submit" class="secondary">Search</button>
+            <button
+              type="button"
+              id="use-location"
+              class="ghost"
+              title="Use my current location"
+            >
+              Use my location
+            </button>
+          </form>
+
+          <div class="map-and-list">
+            <div id="map" class="map" aria-label="Map of recycling centers"></div>
+            <div id="centers-list" class="centers-list">
+              <p class="muted small">
+                Search for a place above or use your location to see nearby
+                recycling centers. Try zooming out if results are sparse in your
+                area.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <section class="card tips" style="margin-top: 16px">
+        <div class="card-header">
+          <h2>3. Professional everyday recycling patterns</h2>
+          <div class="badge">
+            <span class="badge-dot"></span>
+            Simple rules with big impact
+          </div>
+        </div>
+        <ul>
+          <li>
+            Rinse containers briefly so food or drink doesn’t contaminate
+            otherwise recyclable material in the bin.
+          </li>
+          <li>
+            Keep paper and cardboard <strong>clean and dry</strong> – oily pizza
+            box bottoms usually belong in general waste or compost, not with
+            paper.
+          </li>
+          <li>
+            Separate mixed materials when possible (remove plastic film from
+            cardboard trays, take metal lids off jars, cut out plastic windows
+            from envelopes).
+          </li>
+          <li>
+            Batteries, light bulbs, and electronics are treated as
+            <strong>hazardous or e‑waste</strong> – they should never go in
+            normal bins, even if they “look” recyclable.
+          </li>
+          <li>
+            When in doubt, prioritize <strong>avoiding contamination</strong>:
+            a small amount of dirty waste can spoil a whole batch of otherwise
+            recyclable materials.
+          </li>
+        </ul>
+      </section>
+
+      <footer class="footer">
+        Built with open environmental data from OpenStreetMap and on‑device AI
+        vision. Always follow your local recycling rules and collection
+        guidance.
+      </footer>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- INLINE SCRIPT: APP LOGIC -->
+    <script>
+      window.addEventListener("load", () => {
+        const imageInput = document.getElementById("image-input");
+        const classifyButton = document.getElementById("classify-button");
+        const imageUrlInput = document.getElementById("image-url-input");
+        const previewContainer = document.getElementById("preview-container");
+        const previewImage = document.getElementById("preview-image");
+        const previewMeta = document.getElementById("preview-meta");
+        const previewPlaceholder = document.getElementById("preview-placeholder");
+        const loaderBar = document.getElementById("loader-bar");
+
+        const resultShell = document.getElementById("result-shell");
+        const labelEl = document.getElementById("classification-label");
+        const confidenceEl = document.getElementById(
+          "classification-confidence"
+        );
+        const adviceEl = document.getElementById("classification-advice");
+        const chipsRow = document.getElementById("chips-row");
+        const riskBarFill = document.getElementById("risk-bar-fill");
+        const riskLabelDetail = document.getElementById("risk-label-detail");
+        const analysisExtra = document.getElementById("analysis-extra");
+        const modelPill = document.getElementById("model-pill");
+        const autoSuggestButton = document.getElementById("auto-suggest");
+        const clearSelectionButton = document.getElementById("clear-selection");
+        const sampleThumbs = document.getElementById("sample-thumbs");
+
+        const locationForm = document.getElementById("location-form");
+        const cityInput = document.getElementById("city-input");
+        const useLocationButton = document.getElementById("use-location");
+        const centersList = document.getElementById("centers-list");
+
+        const toastEl = document.getElementById("toast");
+
+        let map;
+        let mapMarkers = [];
+
+        let aiModel = null;
+        let modelLoaded = false;
+        let lastUploadedFile = null;
+        let lastSourceMeta = {
+          filenameHint: "",
+          sampleLabel: "",
+          url: "",
+        };
+        let currentSampleId = null;
+
+        const SAMPLE_IMAGES = [
+          {
+            id: "plastic-bottle",
+            label: "Plastic bottle",
+            url: "https://images.pexels.com/photos/3735210/pexels-photo-3735210.jpeg",
+            filenameHint: "plastic_bottle_pet1.jpg",
+          },
+          {
+            id: "metal-can",
+            label: "Metal can",
+            url: "https://images.pexels.com/photos/3735213/pexels-photo-3735213.jpeg",
+            filenameHint: "soft_drink_can_aluminium.png",
+          },
+          {
+            id: "cardboard-box",
+            label: "Cardboard box",
+            url: "https://images.pexels.com/photos/4498139/pexels-photo-4498139.jpeg",
+            filenameHint: "shipping_cardboard_box_recyclable.jpg",
+          },
+          {
+            id: "glass-jar",
+            label: "Glass jar",
+            url: "https://images.pexels.com/photos/3735212/pexels-photo-3735212.jpeg",
+            filenameHint: "glass_jar_clear_recycling.png",
+          },
+          {
+            id: "battery-pack",
+            label: "Batteries",
+            url: "https://images.pexels.com/photos/6984854/pexels-photo-6984854.jpeg",
+            filenameHint: "lithium_aa_batteries_e_waste.jpg",
+          },
+        ];
+
+        function showToast(message) {
+          if (!toastEl) return;
+          toastEl.textContent = message;
+          toastEl.classList.add("toast-visible");
+          setTimeout(() => {
+            toastEl.classList.remove("toast-visible");
+          }, 2600);
+        }
+
+        function setPreviewPlaceholderVisible(visible) {
+          if (!previewPlaceholder) return;
+          previewPlaceholder.style.display = visible ? "flex" : "none";
+        }
+
+        function updateClassifyButtonState() {
+          const hasFile = !!(
+            imageInput &&
+            imageInput.files &&
+            imageInput.files[0]
+          );
+          const hasUrl = !!(imageUrlInput && imageUrlInput.value.trim());
+          const hasPreview = !!previewImage && !!previewImage.src;
+          classifyButton.disabled =
+            !modelLoaded || !(hasFile || hasUrl || hasPreview);
+        }
+
+        function initMap() {
+          map = L.map("map").setView([20, 0], 2);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap contributors",
+          }).addTo(map);
+        }
+
+        function setMapCenter(lat, lon, zoom = 13) {
+          if (!map) return;
+          map.setView([lat, lon], zoom);
+        }
+
+        function clearMarkers() {
+          mapMarkers.forEach((m) => map.removeLayer(m));
+          mapMarkers = [];
+        }
+
+        function addMarker(lat, lon, label) {
+          if (!map) return;
+          const marker = L.marker([lat, lon]).addTo(map);
+          if (label) {
+            marker.bindPopup(label);
+          }
+          mapMarkers.push(marker);
+        }
+
+        async function loadAiModel() {
+          try {
+            classifyButton.disabled = true;
+            classifyButton.textContent = "Loading AI model…";
+            modelPill.textContent = "Model: MobileNet · loading…";
+            aiModel = await mobilenet.load();
+            modelLoaded = true;
+            classifyButton.textContent = "Analyze item";
+            modelPill.textContent = "Model: MobileNet v2 · ready";
+          } catch (err) {
+            console.error("Failed to load model:", err);
+            modelLoaded = false;
+            classifyButton.disabled = true;
+            classifyButton.textContent = "AI model unavailable";
+            modelPill.textContent = "Model: unavailable · using heuristics";
+            showToast(
+              "Could not load the vision model. Falling back to filename‑based hints."
+            );
+            return;
+          }
+
+          updateClassifyButtonState();
+        }
+
+        function friendlyConfidence(conf) {
+          if (conf >= 0.9) return "very high";
+          if (conf >= 0.75) return "high";
+          if (conf >= 0.5) return "moderate";
+          if (conf >= 0.25) return "low";
+          return "very low";
+        }
+
+        function fallbackClassifyByFilename(fileOrHint) {
+          const hint =
+            typeof fileOrHint === "string"
+              ? fileOrHint
+              : (fileOrHint && fileOrHint.name) || "";
+          const name = hint.toLowerCase();
+
+          if (name.match(/bottle|plastic|pet/)) {
+            return {
+              label: "Likely recyclable plastic bottle",
+              confidence: 0.88,
+              advice:
+                "Check for recycling codes 1 (PET) or 2 (HDPE). Rinse the bottle and remove caps or labels if your local rules require it.",
+              category: "plastic",
+            };
+          }
+
+          if (name.match(/can|aluminium|aluminum|tin/)) {
+            return {
+              label: "Likely recyclable metal can",
+              confidence: 0.9,
+              advice:
+                "Most clean metal cans are widely accepted. Rinse the can and avoid crushing if your facility sorts by shape.",
+              category: "metal",
+            };
+          }
+
+          if (name.match(/paper|card|box|carton/)) {
+            return {
+              label: "Likely recyclable paper or cardboard",
+              confidence: 0.82,
+              advice:
+                "Flatten boxes and keep them dry. Remove tape, plastic windows, and heavily coated or greasy parts (like oily pizza box bottoms).",
+              category: "paper",
+            };
+          }
+
+          if (name.match(/glass|jar|bottle/)) {
+            return {
+              label: "Likely recyclable glass container",
+              confidence: 0.84,
+              advice:
+                "Empty and quickly rinse glass containers. Remove lids and metal caps where required. Keep ceramics and broken glass in separate waste streams.",
+              category: "glass",
+            };
+          }
+
+          if (name.match(/battery|aaa|aa|lithium|cell/)) {
+            return {
+              label: "Batteries – special handling required",
+              confidence: 0.92,
+              advice:
+                "Do not place batteries in regular recycling or trash. Take them to a dedicated battery or e‑waste collection point.",
+              category: "batteries",
+            };
+          }
+
+          if (name.match(/laptop|phone|cable|charger|electronics|device/)) {
+            return {
+              label: "Electronic waste – special collection only",
+              confidence: 0.9,
+              advice:
+                "E‑waste often contains heavy metals and valuable materials. Use dedicated e‑waste drop‑off points or retailer take‑back schemes.",
+              category: "electronics",
+            };
+          }
+
+          return {
+            label: "Item type unclear – please check locally",
+            confidence: 0.4,
+            advice:
+              "Different cities accept different materials. If in doubt, contact your local recycling authority or check their online guide.",
+            category: "unknown",
+          };
+        }
+
+        function interpretMobilenetPrediction(className, probability, filenameHint) {
+          const name = (className || "").toLowerCase();
+          let base = {
+            label: "Item type unclear – please check locally",
+            confidence: probability || 0.5,
+            advice:
+              "Recycling rules vary by city. If you are unsure, consult your local recycling guide or municipality website.",
+            category: "unknown",
+          };
+
+          if (name.includes("bottle")) {
+            base = {
+              label: "Likely recyclable plastic or glass bottle",
+              confidence: Math.max(probability, 0.86),
+              advice:
+                "Check for recycling symbols on the bottle. Rinse it, remove caps where required, and keep labels only if your local rules allow it.",
+              category: "plastic",
+            };
+          } else if (name.includes("can") || name.includes("tin")) {
+            base = {
+              label: "Likely recyclable metal can",
+              confidence: Math.max(probability, 0.88),
+              advice:
+                "Most clean metal cans are widely accepted. Rinse and dry them, and avoid crushing if your facility sorts by shape.",
+              category: "metal",
+            };
+          } else if (
+            name.includes("paper") ||
+            name.includes("newspaper") ||
+            name.includes("box") ||
+            name.includes("carton") ||
+            name.includes("packet")
+          ) {
+            base = {
+              label: "Likely recyclable paper or cardboard",
+              confidence: Math.max(probability, 0.8),
+              advice:
+                "Flatten boxes, keep them dry, and remove tape or plastic films when possible. Very greasy or food‑soiled paper often belongs in general waste or compost.",
+              category: "paper",
+            };
+          } else if (name.includes("jar") || name.includes("wine bottle")) {
+            base = {
+              label: "Likely recyclable glass container",
+              confidence: Math.max(probability, 0.84),
+              advice:
+                "Empty and quickly rinse glass containers. Remove lids and metal caps where required. Keep ceramics and broken glass in separate waste streams.",
+              category: "glass",
+            };
+          } else if (
+            name.includes("trash") ||
+            name.includes("garbage") ||
+            name.includes("waste")
+          ) {
+            base = {
+              label: "General waste – recycling unlikely",
+              confidence: Math.max(probability, 0.75),
+              advice:
+                "Mixed or contaminated waste usually cannot be recycled. Where possible, separate clean recyclables and organic matter from general waste.",
+              category: "general",
+            };
+          }
+
+          if (filenameHint) {
+            const hintBased = fallbackClassifyByFilename(filenameHint);
+            if (hintBased.category !== "unknown" && hintBased.confidence > base.confidence) {
+              base = {
+                ...hintBased,
+                confidence: Math.max(base.confidence, hintBased.confidence),
+              };
+            }
+          }
+
+          return base;
+        }
+
+        function enrichAnalysis(base, rawClass, rawProb) {
+          const category = base.category || "unknown";
+          let binSuggestion = "Check local guidelines";
+          let binColor = "Varies by region";
+          let contaminationRisk = 0.5;
+          let contaminationLabel = "Moderate sensitivity";
+          const extraBullets = [];
+          const materialBullet = [];
+          const reuseBullet = [];
+
+          if (category === "plastic") {
+            binSuggestion = "Mixed recycling / plastic packaging stream";
+            binColor = "Often yellow or blue (varies)";
+            contaminationRisk = 0.65;
+            contaminationLabel = "Keep reasonably clean";
+            materialBullet.push(
+              "Common examples: drinks bottles, detergent bottles, some food tubs and trays."
+            );
+            reuseBullet.push(
+              "Consider reusing sturdy plastic containers before recycling."
+            );
+          } else if (category === "metal") {
+            binSuggestion = "Mixed recycling / metal stream";
+            binColor = "Often yellow or blue (varies)";
+            contaminationRisk = 0.55;
+            contaminationLabel = "Quick rinse recommended";
+            materialBullet.push(
+              "Common examples: drink cans, food tins, clean foil, aerosols (check safety guidance)."
+            );
+            reuseBullet.push("Flatten cans where allowed to save space.");
+          } else if (category === "paper") {
+            binSuggestion = "Paper & card recycling stream";
+            binColor = "Often blue (varies)";
+            contaminationRisk = 0.8;
+            contaminationLabel = "Very sensitive to food & liquids";
+            materialBullet.push(
+              "Common examples: cardboard boxes, cereal boxes, office paper, newspapers."
+            );
+            reuseBullet.push(
+              "Reuse boxes for storage or shipping before recycling."
+            );
+            extraBullets.push(
+              "Greasy or heavily food‑stained card can belong in general waste or compost instead."
+            );
+          } else if (category === "glass") {
+            binSuggestion = "Glass bottle bank or glass stream";
+            binColor = "Often green or separate banks by color";
+            contaminationRisk = 0.45;
+            contaminationLabel = "Low, but avoid heavy residues";
+            materialBullet.push(
+              "Common examples: jars, drink bottles. Avoid mixing ceramics or mirrors with glass recycling."
+            );
+            reuseBullet.push(
+              "Glass jars are excellent for storage and DIY projects before recycling."
+            );
+          } else if (category === "batteries") {
+            binSuggestion = "Dedicated battery collection point";
+            binColor = "Not household bins";
+            contaminationRisk = 0.95;
+            contaminationLabel = "Hazardous – never in normal bins";
+            extraBullets.push(
+              "Tape over terminals of lithium batteries to reduce short‑circuit risk during transport."
+            );
+            materialBullet.push(
+              "Common examples: AA/AAA cells, button cells, power tool batteries."
+            );
+            reuseBullet.push(
+              "Use rechargeable batteries where possible to reduce waste."
+            );
+          } else if (category === "electronics") {
+            binSuggestion = "E‑waste collection point or retailer take‑back";
+            binColor = "Not household bins";
+            contaminationRisk = 0.9;
+            contaminationLabel = "Contains hazardous and valuable materials";
+            extraBullets.push(
+              "Many regions require retailers to accept small electronics for take‑back when you buy new ones."
+            );
+            materialBullet.push(
+              "Common examples: phones, laptops, chargers, headphones, small gadgets."
+            );
+            reuseBullet.push(
+              "Consider donating working devices or using certified refurbishers."
+            );
+          } else if (category === "general") {
+            binSuggestion = "General waste / residual stream";
+            binColor = "Often grey or black";
+            contaminationRisk = 0.7;
+            contaminationLabel = "Likely to contaminate recycling";
+            extraBullets.push(
+              "Where possible, separate out any clearly recyclable materials from mixed waste."
+            );
+          } else {
+            contaminationRisk = 0.55;
+            contaminationLabel = "Unknown – check locally";
+            binSuggestion = "Check local recycling search tool";
+          }
+
+          const friendly = friendlyConfidence(base.confidence || 0);
+          const rawPercent = Math.round((rawProb || base.confidence || 0) * 100);
+
+          return {
+            ...base,
+            category,
+            binSuggestion,
+            binColor,
+            contaminationRisk,
+            contaminationLabel,
+            extraBullets,
+            materialBullet,
+            reuseBullet,
+            friendlyConfidence: friendly,
+            rawClass: rawClass || "N/A",
+            rawProbability: rawPercent,
+          };
+        }
+
+        async function classifyImageWithAI(imageElement, fileForFallback) {
+          loaderBar.style.display = "block";
+          if (!aiModel || !modelLoaded) {
+            const hint =
+              (fileForFallback && fileForFallback.name) || lastSourceMeta.filenameHint;
+            const base = fallbackClassifyByFilename(hint || "");
+            loaderBar.style.display = "none";
+            return enrichAnalysis(base, null, base.confidence);
+          }
+
+          try {
+            classifyButton.disabled = true;
+            const originalText = classifyButton.textContent;
+            classifyButton.textContent = "Analyzing…";
+
+            const predictions = await aiModel.classify(imageElement);
+            const top = predictions && predictions[0];
+
+            classifyButton.textContent = originalText;
+            loaderBar.style.display = "none";
+            updateClassifyButtonState();
+
+            if (!top) {
+              const hint =
+                (fileForFallback && fileForFallback.name) ||
+                lastSourceMeta.filenameHint;
+              const base = fallbackClassifyByFilename(hint || "");
+              return enrichAnalysis(base, null, base.confidence);
+            }
+
+            const hint =
+              (fileForFallback && fileForFallback.name) ||
+              lastSourceMeta.filenameHint;
+            const base = interpretMobilenetPrediction(
+              top.className,
+              top.probability,
+              hint
+            );
+            return enrichAnalysis(base, top.className, top.probability);
+          } catch (err) {
+            console.error("Error during classification:", err);
+            classifyButton.textContent = "Analyze item";
+            loaderBar.style.display = "none";
+            updateClassifyButtonState();
+            const hint =
+              (fileForFallback && fileForFallback.name) ||
+              lastSourceMeta.filenameHint;
+            const base = fallbackClassifyByFilename(hint || "");
+            showToast(
+              "Vision model had trouble with this image, using a safer heuristic instead."
+            );
+            return enrichAnalysis(base, null, base.confidence);
+          }
+        }
+
+        function renderChips(analysis) {
+          chipsRow.innerHTML = "";
+
+          const materialChip = document.createElement("span");
+          materialChip.className = "chip";
+          materialChip.textContent = `Material: ${
+            analysis.category === "unknown"
+              ? "unclear – check locally"
+              : analysis.category
+          }`;
+          chipsRow.appendChild(materialChip);
+
+          const binChip = document.createElement("span");
+          binChip.className = "chip chip-strong";
+          binChip.textContent = `Suggested bin: ${analysis.binSuggestion}`;
+          chipsRow.appendChild(binChip);
+
+          const colorChip = document.createElement("span");
+          colorChip.className = "chip";
+          colorChip.textContent = `Typical color: ${analysis.binColor}`;
+          chipsRow.appendChild(colorChip);
+
+          if (analysis.category === "batteries" || analysis.category === "electronics") {
+            const warnChip = document.createElement("span");
+            warnChip.className = "chip chip-danger";
+            warnChip.textContent = "Never in regular household bins";
+            chipsRow.appendChild(warnChip);
+          } else if (
+            analysis.category === "paper" ||
+            analysis.contaminationRisk >= 0.7
+          ) {
+            const warnChip = document.createElement("span");
+            warnChip.className = "chip chip-warning";
+            warnChip.textContent = "Keep free from food & liquids";
+            chipsRow.appendChild(warnChip);
+          } else if (analysis.category === "glass") {
+            const warnChip = document.createElement("span");
+            warnChip.className = "chip";
+            warnChip.textContent = "Avoid mixing ceramics with glass recycling";
+            chipsRow.appendChild(warnChip);
+          }
+        }
+
+        function showClassification(analysis) {
+          if (!analysis) return;
+          resultShell.style.opacity = "1";
+
+          const confPercent = Math.round((analysis.confidence || 0) * 100);
+          const friendly = analysis.friendlyConfidence || friendlyConfidence(analysis.confidence || 0);
+
+          labelEl.textContent = analysis.label;
+          confidenceEl.textContent = `Model confidence: ${confPercent}% (${friendly}). Raw class: ${
+            analysis.rawClass || "N/A"
+          } (${analysis.rawProbability || confPercent}%)`;
+          adviceEl.textContent = analysis.advice;
+
+          renderChips(analysis);
+
+          const riskPercent = Math.round(
+            Math.max(0, Math.min(1, analysis.contaminationRisk || 0)) * 100
+          );
+          riskBarFill.style.width = `${riskPercent}%`;
+          riskLabelDetail.textContent = `${analysis.contaminationLabel} (${riskPercent}%)`;
+
+          analysisExtra.innerHTML = "";
+          const strong = document.createElement("strong");
+          strong.textContent = "What this means:";
+          analysisExtra.appendChild(strong);
+
+          const ul = document.createElement("ul");
+          ul.className = "analysis-list";
+
+          if (analysis.materialBullet && analysis.materialBullet.length) {
+            analysis.materialBullet.forEach((t) => {
+              const li = document.createElement("li");
+              li.textContent = t;
+              ul.appendChild(li);
+            });
+          }
+          if (analysis.reuseBullet && analysis.reuseBullet.length) {
+            analysis.reuseBullet.forEach((t) => {
+              const li = document.createElement("li");
+              li.textContent = t;
+              ul.appendChild(li);
+            });
+          }
+          if (analysis.extraBullets && analysis.extraBullets.length) {
+            analysis.extraBullets.forEach((t) => {
+              const li = document.createElement("li");
+              li.textContent = t;
+              ul.appendChild(li);
+            });
+          }
+          if (!ul.children.length) {
+            const li = document.createElement("li");
+            li.textContent =
+              "Consult your local recycling guide or municipal website for exact rules in your area.";
+            ul.appendChild(li);
+          }
+
+          analysisExtra.appendChild(ul);
+        }
+
+        // Sample gallery
+        function renderSampleThumbs() {
+          sampleThumbs.innerHTML = "";
+          SAMPLE_IMAGES.forEach((sample) => {
+            const wrapper = document.createElement("button");
+            wrapper.type = "button";
+            wrapper.className = "sample-thumb";
+            wrapper.setAttribute("data-sample-id", sample.id);
+
+            const img = document.createElement("img");
+            img.src = sample.url;
+            img.alt = sample.label;
+            wrapper.appendChild(img);
+
+            const label = document.createElement("div");
+            label.className = "sample-thumb-label";
+            label.textContent = sample.label;
+            wrapper.appendChild(label);
+
+            wrapper.addEventListener("click", () => {
+              selectSample(sample.id);
+            });
+
+            sampleThumbs.appendChild(wrapper);
+          });
+        }
+
+        function updateSampleActiveState() {
+          const thumbButtons = sampleThumbs.querySelectorAll(".sample-thumb");
+          thumbButtons.forEach((btn) => {
+            if (btn.getAttribute("data-sample-id") === currentSampleId) {
+              btn.classList.add("sample-thumb-active");
+            } else {
+              btn.classList.remove("sample-thumb-active");
+            }
+          });
+        }
+
+        function selectSample(id) {
+          const sample = SAMPLE_IMAGES.find((s) => s.id === id);
+          if (!sample) return;
+          currentSampleId = id;
+          updateSampleActiveState();
+
+          imageInput.value = "";
+          imageUrlInput.value = sample.url;
+          lastUploadedFile = null;
+          lastSourceMeta = {
+            filenameHint: sample.filenameHint,
+            sampleLabel: sample.label,
+            url: sample.url,
+          };
+
+          previewImage.onload = () => {
+            setPreviewPlaceholderVisible(false);
+            previewMeta.textContent = `Sample: ${sample.label}`;
+            updateClassifyButtonState();
+          };
+          previewImage.onerror = () => {
+            setPreviewPlaceholderVisible(true);
+            previewMeta.textContent = "Could not load sample image";
+            previewImage.removeAttribute("src");
+            updateClassifyButtonState();
+            showToast("Sample image failed to load – check your connection.");
+          };
+          previewImage.src = sample.url;
+        }
+
+        function resetSelection() {
+          currentSampleId = null;
+          updateSampleActiveState();
+          imageInput.value = "";
+          imageUrlInput.value = "";
+          lastUploadedFile = null;
+          lastSourceMeta = { filenameHint: "", sampleLabel: "", url: "" };
+          previewImage.removeAttribute("src");
+          setPreviewPlaceholderVisible(true);
+          previewMeta.textContent = "No item selected yet";
+          loaderBar.style.display = "none";
+          updateClassifyButtonState();
+        }
+
+        // File upload
+        imageInput.addEventListener("change", () => {
+          const file = imageInput.files && imageInput.files[0];
+          lastUploadedFile = file || null;
+          lastSourceMeta = {
+            filenameHint: file ? file.name : "",
+            sampleLabel: "",
+            url: "",
+          };
+          currentSampleId = null;
+          updateSampleActiveState();
+
+          if (!file) {
+            previewImage.removeAttribute("src");
+            setPreviewPlaceholderVisible(true);
+            previewMeta.textContent = "No item selected yet";
+            updateClassifyButtonState();
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            previewImage.src = e.target.result;
+            setPreviewPlaceholderVisible(false);
+            previewMeta.textContent = `Local file: ${file.name}`;
+            updateClassifyButtonState();
+          };
+          reader.readAsDataURL(file);
+        });
+
+        // Direct image URL
+        imageUrlInput.addEventListener("input", () => {
+          const url = imageUrlInput.value.trim();
+          lastUploadedFile = null;
+          lastSourceMeta = {
+            filenameHint: url.split("/").pop() || "",
+            sampleLabel: "",
+            url,
+          };
+          currentSampleId = null;
+          updateSampleActiveState();
+
+          if (!url) {
+            if (!(imageInput.files && imageInput.files[0])) {
+              previewImage.removeAttribute("src");
+              setPreviewPlaceholderVisible(true);
+              previewMeta.textContent = "No item selected yet";
+            }
+            updateClassifyButtonState();
+            return;
+          }
+
+          previewImage.onload = () => {
+            setPreviewPlaceholderVisible(false);
+            previewMeta.textContent = `From URL: ${url}`;
+            updateClassifyButtonState();
+          };
+          previewImage.onerror = () => {
+            previewImage.removeAttribute("src");
+            setPreviewPlaceholderVisible(true);
+            previewMeta.textContent = "Unable to load this image URL";
+            updateClassifyButtonState();
+            showToast("Could not load image from URL – is it direct and public?");
+          };
+          previewImage.src = url;
+        });
+
+        clearSelectionButton.addEventListener("click", () => {
+          resetSelection();
+        });
+
+        // Quick filename‑based guess
+        autoSuggestButton.addEventListener("click", () => {
+          const hint =
+            (lastUploadedFile && lastUploadedFile.name) || lastSourceMeta.filenameHint;
+          if (!hint) {
+            showToast(
+              "No filename to analyze. Upload a file or choose a sample first."
+            );
+            return;
+          }
+          const base = fallbackClassifyByFilename(hint);
+          const enriched = enrichAnalysis(base, null, base.confidence);
+          showClassification(enriched);
+        });
+
+        // Analyze button
+        classifyButton.addEventListener("click", async () => {
+          if (!previewImage || !previewImage.src) {
+            showToast("Load or select an image first.");
+            return;
+          }
+          const analysis = await classifyImageWithAI(previewImage, lastUploadedFile);
+          showClassification(analysis);
+        });
+
+        // Map & recycling centers
+        async function fetchRecyclingCenters(lat, lon) {
+          const radiusMeters = 4000;
+          const overpassQuery = `
+            [out:json][timeout:25];
+            (
+              node["amenity"="recycling"](around:${radiusMeters},${lat},${lon});
+              way["amenity"="recycling"](around:${radiusMeters},${lat},${lon});
+              relation["amenity"="recycling"](around:${radiusMeters},${lat},${lon});
+            );
+            out center;
+          `;
+
+          const url = "https://overpass-api.de/api/interpreter";
+
+          centersList.innerHTML =
+            '<p class="muted small">Searching for recycling centers…</p>';
+
+          try {
+            const res = await fetch(url, {
+              method: "POST",
+              body: overpassQuery,
+            });
+            const data = await res.json();
+
+            clearMarkers();
+            const elements = data.elements || [];
+
+            if (!elements.length) {
+              centersList.innerHTML =
+                '<p class= it is founded</p>';
+              return;
+            }
+
+            centersList.innerHTML = "";
+            elements.forEach((el) => {
+              const centerLat = el.lat || (el.center && el.center.lat);
+              const centerLon = el.lon || (el.center && el.center.lon);
+              if (centerLat == null || centerLon == null) return;
+
+              const tags = el.tags || {};
+              const name = tags.name || "Recycling point";
+              const material = tags["recycling:material"];
+              const operator = tags.operator;
+              const addressParts = [
+                tags["addr:street"],
+                tags["addr:housenumber"],
+                tags["addr:city"],
+              ]
+                .filter(Boolean)
+                .join(", ");
+
+              addMarker(centerLat, centerLon, name);
+
+              const item = document.createElement("div");
+              item.className = "center-item";
+              item.innerHTML = `
+                <div class="center-item-title">${name}</div>
+                <div class="center-item-meta">
+                  ${addressParts || "Address not available"}<br/>
+                  ${
+                    material ? "Materials: " + material : ""
+                  } ${
+                operator ? (material ? " · " : "") + "Operator: " + operator : ""
+              }
+                </div>
+              `;
+              centersList.appendChild(item);
+            });
+          } catch (err) {
+            console.error("Error fetching centers:", err);
+            centersList.innerHTML =
+              '<p class="muted small">it is founded nearly in the market.</p>';
+          }
+        }
+
+        async function searchByCity(query) {
+          if (!query.trim()) return;
+          centersList.innerHTML =
+            '<p class="muted small">Finding location…</p>';
+
+          const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+            query
+          )}&limit=1`;
+
+          try {
+            const res = await fetch(nominatimUrl, {
+              headers: {
+                "User-Agent": "EcoSortVision/1.0 (educational app)",
+              },
+            });
+            const data = await res.json();
+            if (!data.length) {
+              centersList.innerHTML =
+                '<p class="muted small">Could not find that place. Try a more specific city or postcode.</p>';
+              return;
+            }
+
+            const { lat, lon } = data[0];
+            setMapCenter(parseFloat(lat), parseFloat(lon), 13);
+            await fetchRecyclingCenters(lat, lon);
+          } catch (err) {
+            console.error("City search error:", err);
+            centersList.innerHTML =
+              '<p class="muted small">Could not look up that place right now.</p>';
+          }
+        }
+
+        locationForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const q = cityInput.value;
+          searchByCity(q);
+        });
+
+        useLocationButton.addEventListener("click", () => {
+          if (!navigator.geolocation) {
+            centersList.innerHTML =
+              '<p class="muted small">Geolocation is not supported in this browser.</p>';
+            return;
+          }
+
+          centersList.innerHTML =
+            '<p class="muted small">Getting your location…</p>';
+
+          navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+              const { latitude, longitude } = pos.coords;
+              setMapCenter(latitude, longitude, 13);
+              await fetchRecyclingCenters(latitude, longitude);
+            },
+            (err) => {
+              console.error("Geolocation error:", err);
+              centersList.innerHTML =
+                '<p class="muted small">Could not access your location. You may need to allow location permissions.</p>';
+            }
+          );
+        });
+
+        // Initialize
+        initMap();
+        loadAiModel();
+        renderSampleThumbs();
+        setPreviewPlaceholderVisible(true);
+        updateClassifyButtonState();
+      });
+    </script>
+  </body>
+</html>
